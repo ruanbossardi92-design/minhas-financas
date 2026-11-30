@@ -1516,6 +1516,41 @@ function quickMicSetListening(on){
   if(input) input.placeholder = on ? 'Ouvindo… fale o gasto (toque no 🎤 pra parar)' : 'Fale ou digite: "gastei 150 no Nubank em 3x"';
 }
 
+// iPhone (app da tela de início): o reconhecimento costuma funcionar uma vez e,
+// nas seguintes, "liga" mas não recebe áudio. Então: reaproveitamos sempre o
+// mesmo reconhecedor e encerramos com stop() (mais suave que abort()); se mesmo
+// assim nenhuma fala chegar em 6s, marcamos o reconhecimento como indisponível
+// e o 🎤 passa a abrir o teclado pra usar o ditado do próprio iPhone.
+let quickRecInstance = null;
+let quickSpeechBroken = false;
+const QUICK_KEYBOARD_MSG = 'Toque no 🎤 do teclado do iPhone (canto de baixo) e fale a frase; depois toque em OK.';
+
+function getQuickRecognizer(){
+  if(quickRecInstance) return quickRecInstance;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return null;
+  const rec = new SR();
+  rec.lang = 'pt-BR';
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+  quickRecInstance = rec;
+  return rec;
+}
+
+// Chamado direto no toque (gesto do usuário): só assim o iPhone abre o teclado.
+function focusQuickForDictation(){
+  quickMsg = QUICK_KEYBOARD_MSG;
+  const msgEl = document.querySelector('.quick-msg');
+  if(msgEl) msgEl.textContent = quickMsg;
+  else {
+    const form = document.querySelector('.quick-form');
+    if(form) form.insertAdjacentHTML('afterend', `<p class="quick-msg">${escapeHtml(quickMsg)}</p>`);
+  }
+  const el = document.getElementById('quick-phrase');
+  if(el){ el.value = ''; el.focus(); }
+}
+
 function stopQuickVoice(){
   const rec = quickRec;
   quickRec = null;
@@ -1526,50 +1561,47 @@ function stopQuickVoice(){
 
 function startQuickVoice(){
   if(quickRec){ stopQuickVoice(); return; } // segundo toque = cancelar
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(quickSpeechBroken){ focusQuickForDictation(); return; }
   const fallback = () => {
-    quickMsg = 'Toque no campo e use o 🎤 do teclado para ditar a frase.';
+    quickSpeechBroken = true;
+    quickMsg = 'O microfone do app não respondeu. ' + QUICK_KEYBOARD_MSG;
     render();
-    const el = document.getElementById('quick-phrase');
-    if(el) el.focus();
   };
-  if(!SR){ fallback(); return; }
+
+  let rec;
+  try{ rec = getQuickRecognizer(); }catch(e){ rec = null; }
+  if(!rec){ quickSpeechBroken = true; focusQuickForDictation(); return; }
 
   const session = ++quickRecSession;
   let text = '';
   let finished = false;
+  let gotAudio = false;
   let silenceTimer = null;
   const hardTimer = setTimeout(() => finish(), 12000);
+  const noAudioTimer = setTimeout(() => { if(!gotAudio) finish('no-audio'); }, 6000);
 
   // Encerra a sessão uma única vez, venha de onde vier (final, silêncio, erro, onend).
   function finish(err){
     if(finished || session !== quickRecSession) return;
     finished = true;
     clearTimeout(hardTimer);
+    clearTimeout(noAudioTimer);
     clearTimeout(silenceTimer);
-    const rec = quickRec;
     quickRec = null;
     quickMicSetListening(false);
-    if(rec){ try{ rec.abort(); }catch(e){ /* já parado */ } }
+    try{ err === 'no-audio' ? rec.abort() : rec.stop(); }catch(e){ /* já parado */ }
     if(text.trim()){
       handleQuickPhrase(text);
-    } else if(err === 'not-allowed' || err === 'service-not-allowed' || err === 'start-failed'){
-      fallback();
     } else if(err !== 'aborted'){
-      quickMsg = 'Não entendi nada. Toque no 🎤 e tente de novo, ou digite a frase.';
-      render();
+      // Ligou mas não veio nada (o caso do iPhone): passa a usar o ditado do teclado.
+      fallback();
     }
   }
 
-  let rec;
-  try{
-    rec = new SR();
-    rec.lang = 'pt-BR';
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
-  }catch(e){ clearTimeout(hardTimer); fallback(); return; }
-
+  // Só conta como "funcionando" quando chega texto de verdade: no iPhone o
+  // evento de início de áudio dispara mesmo quando nada é reconhecido.
+  rec.onaudiostart = null;
+  rec.onspeechstart = null;
   rec.onresult = ev => {
     if(session !== quickRecSession) return;
     let txt = '';

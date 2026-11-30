@@ -1,6 +1,6 @@
 // Service worker do Minhas Finanças: guarda o app no aparelho pra abrir sem internet.
 // Ao publicar uma versão nova do index.html, aumente o número abaixo.
-const CACHE = 'minhas-financas-v4';
+const CACHE = 'minhas-financas-v5';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const CHART_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com'];
 

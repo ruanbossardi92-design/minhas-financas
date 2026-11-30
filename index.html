@@ -1501,9 +1501,31 @@ function confirmQuickDraft(form){
 
 // Microfone: usa o reconhecimento de voz do navegador quando existe; senão,
 // foca o campo pra pessoa usar o 🎤 do próprio teclado (ditado do iPhone).
-let quickRecognizing = false;
-function startQuickVoice(){
+// No iPhone o reconhecimento às vezes não dispara "onend" (ou só dispara muito
+// depois), o que deixava o app achando que ainda estava ouvindo e ignorando o
+// segundo toque no 🎤. Por isso: uma sessão por vez, encerrada por nós mesmos
+// (resultado final, 1,5s de silêncio ou 12s no total), e um toque no 🎤
+// durante a escuta sempre cancela e libera o botão.
+let quickRec = null;          // sessão de reconhecimento ativa (ou null)
+let quickRecSession = 0;      // id da sessão, pra ignorar eventos atrasados de sessões antigas
+
+function quickMicSetListening(on){
+  const btn = document.querySelector('[data-action="quick-mic"]');
+  if(btn) btn.classList.toggle('listening', on);
   const input = document.getElementById('quick-phrase');
+  if(input) input.placeholder = on ? 'Ouvindo… fale o gasto (toque no 🎤 pra parar)' : 'Fale ou digite: "gastei 150 no Nubank em 3x"';
+}
+
+function stopQuickVoice(){
+  const rec = quickRec;
+  quickRec = null;
+  quickRecSession++;            // eventos que ainda chegarem dessa sessão são ignorados
+  quickMicSetListening(false);
+  if(rec){ try{ rec.abort(); }catch(e){ /* já parado */ } }
+}
+
+function startQuickVoice(){
+  if(quickRec){ stopQuickVoice(); return; } // segundo toque = cancelar
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const fallback = () => {
     quickMsg = 'Toque no campo e use o 🎤 do teclado para ditar a frase.';
@@ -1512,29 +1534,63 @@ function startQuickVoice(){
     if(el) el.focus();
   };
   if(!SR){ fallback(); return; }
+
+  const session = ++quickRecSession;
+  let text = '';
+  let finished = false;
+  let silenceTimer = null;
+  const hardTimer = setTimeout(() => finish(), 12000);
+
+  // Encerra a sessão uma única vez, venha de onde vier (final, silêncio, erro, onend).
+  function finish(err){
+    if(finished || session !== quickRecSession) return;
+    finished = true;
+    clearTimeout(hardTimer);
+    clearTimeout(silenceTimer);
+    const rec = quickRec;
+    quickRec = null;
+    quickMicSetListening(false);
+    if(rec){ try{ rec.abort(); }catch(e){ /* já parado */ } }
+    if(text.trim()){
+      handleQuickPhrase(text);
+    } else if(err === 'not-allowed' || err === 'service-not-allowed' || err === 'start-failed'){
+      fallback();
+    } else if(err !== 'aborted'){
+      quickMsg = 'Não entendi nada. Toque no 🎤 e tente de novo, ou digite a frase.';
+      render();
+    }
+  }
+
+  let rec;
   try{
-    const rec = new SR();
+    rec = new SR();
     rec.lang = 'pt-BR';
     rec.interimResults = true;
+    rec.continuous = false;
     rec.maxAlternatives = 1;
-    const micBtn = document.querySelector('[data-action="quick-mic"]');
-    let finalText = '';
-    rec.onstart = () => { quickRecognizing = true; if(micBtn) micBtn.classList.add('listening'); if(input) input.placeholder = 'Ouvindo… fale o gasto'; };
-    rec.onresult = ev => {
-      let txt = '';
-      for(let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
-      if(input) input.value = txt;
-      if(ev.results[ev.results.length-1].isFinal) finalText = txt;
-    };
-    rec.onerror = () => { quickRecognizing = false; fallback(); };
-    rec.onend = () => {
-      quickRecognizing = false;
-      if(micBtn) micBtn.classList.remove('listening');
-      const txt = finalText || (input ? input.value : '');
-      if(txt.trim()) handleQuickPhrase(txt);
-    };
-    rec.start();
-  }catch(e){ fallback(); }
+  }catch(e){ clearTimeout(hardTimer); fallback(); return; }
+
+  rec.onresult = ev => {
+    if(session !== quickRecSession) return;
+    let txt = '';
+    for(let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+    text = txt;
+    const input = document.getElementById('quick-phrase');
+    if(input) input.value = txt;
+    clearTimeout(silenceTimer);
+    if(ev.results[ev.results.length-1].isFinal) finish();
+    else silenceTimer = setTimeout(() => finish(), 1500);
+  };
+  rec.onerror = ev => { if(session === quickRecSession) finish(ev && ev.error); };
+  rec.onend = () => { if(session === quickRecSession) finish(); };
+
+  quickRec = rec;
+  quickMsg = '';
+  const input = document.getElementById('quick-phrase');
+  if(input) input.value = '';
+  quickMicSetListening(true);
+  try{ rec.start(); }
+  catch(e){ finish('start-failed'); }
 }
 
 function handleQuickPhrase(text){
@@ -2325,8 +2381,8 @@ function onContentClick(e){
   }
   const copyBtn = e.target.closest('[data-action="copy-prev-month"]');
   if(copyBtn){ copyFromPreviousMonth(); return; }
-  if(e.target.closest('[data-action="quick-mic"]')){ if(!quickRecognizing) startQuickVoice(); return; }
-  if(e.target.closest('[data-action="quick-cancel"]')){ quickDraft = null; quickMsg = ''; render(); return; }
+  if(e.target.closest('[data-action="quick-mic"]')){ startQuickVoice(); return; }
+  if(e.target.closest('[data-action="quick-cancel"]')){ stopQuickVoice(); quickDraft = null; quickMsg = ''; render(); return; }
 }
 
 function onContentSubmit(e){

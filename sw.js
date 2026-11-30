@@ -1,11 +1,15 @@
 // Service worker do Minhas Finanças: guarda o app no aparelho pra abrir sem internet.
 // Ao publicar uma versão nova do index.html, aumente o número abaixo.
-const CACHE = 'minhas-financas-v5';
+const CACHE = 'minhas-financas-v6';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const CHART_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => c.addAll(APP_SHELL.map(u => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -21,15 +25,16 @@ self.addEventListener('fetch', e => {
   if(req.method !== 'GET') return; // Dropbox/Google (POST/PATCH) passam direto
   const url = new URL(req.url);
 
-  // Próprio app: tenta a rede primeiro (pega atualizações), cai no cache se estiver offline.
+  // Próprio app: sempre tenta a versão mais nova no servidor (ignorando o cache
+  // HTTP de até 10 min do GitHub Pages); sem internet, usa a cópia guardada.
   if(url.origin === self.location.origin){
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then(res => {
           if(res.ok){ const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
           return res;
         })
-        .catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
+        .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
     );
     return;
   }

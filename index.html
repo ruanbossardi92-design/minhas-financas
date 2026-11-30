@@ -2253,7 +2253,22 @@ document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click
 
 // Service worker: permite instalar na tela inicial e abrir sem internet.
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW não registrado', e)));
+  // Quando uma versão nova do app assume, recarrega uma vez pra já mostrá-la.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloadedForUpdate = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(!hadController || reloadedForUpdate) return;
+    reloadedForUpdate = true;
+    location.reload();
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then(reg => {
+        // Ao voltar pro app (estava em segundo plano), procura atualização.
+        document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') reg.update().catch(() => {}); });
+      })
+      .catch(e => console.warn('SW não registrado', e));
+  });
 }
 </script>
 </body>

@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Minhas Finanças</title>
+<meta name="theme-color" content="#161d27">
+<meta name="description" content="Controle pessoal de finanças">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Finanças">
+<style>
+  :root{
+    --bg:#0f1419;
+    --bg-alt:#161d27;
+    --card:#1b2430;
+    --card-border:#2a3542;
+    --text:#e8edf3;
+    --text-dim:#8a97a8;
+    --accent:#4f8cff;
+    --pos:#2ecc71;
+    --neg:#ff5c5c;
+    --warn:#f5a623;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    padding-bottom:60px;
+  }
+  header{
+    background:var(--bg-alt);
+    border-bottom:1px solid var(--card-border);
+    padding:16px 20px;
+    position:sticky;
+    top:0;
+    z-index:10;
+  }
+  .header-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+    max-width:1200px;
+    margin:0 auto;
+  }
+  .header-top h1{
+    font-size:20px;
+    margin:0;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .month-nav{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:999px;
+    padding:6px 6px;
+  }
+  .month-nav button{
+    background:none;
+    border:none;
+    color:var(--text);
+    font-size:18px;
+    cursor:pointer;
+    width:32px;
+    height:32px;
+    border-radius:50%;
+  }
+  .month-nav button:hover{background:var(--card-border);}
+  #month-label{
+    font-weight:600;
+    min-width:140px;
+    text-align:center;
+    text-transform:capitalize;
+  }
+  .header-actions{
+    display:flex;
+    gap:8px;
+  }
+  .header-actions button{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    color:var(--text-dim);
+    padding:7px 12px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:13px;
+  }
+  .header-actions button:hover{color:var(--text); border-color:var(--accent);}
+  .tabs{
+    max-width:1200px;
+    margin:14px auto 0;
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+  .tab-btn{
+    background:transparent;
+    border:none;
+    color:var(--text-dim);
+    padding:9px 16px;
+    border-radius:8px 8px 0 0;
+    cursor:pointer;
+    font-size:14px;
+    font-weight:500;
+    border-bottom:2px solid transparent;
+  }
+  .tab-btn.active{
+    color:var(--accent);
+    border-bottom:2px solid var(--accent);
+    background:var(--card);
+  }
+  main{
+    max-width:1200px;
+    margin:0 auto;
+    padding:20px;
+  }
+  .summary-row{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:14px;
+    margin-bottom:16px;
+  }
+  .summary-card{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:var(--radius);
+    padding:16px 18px;
+  }
+  .summary-card span{
+    display:block;
+    color:var(--text-dim);
+    font-size:13px;
+    margin-bottom:6px;
+  }
+  .summary-card strong{font-size:22px;}
+  .summary-card.pos strong{color:var(--pos);}
+  .summary-card.neg strong{color:var(--neg);}
+  .summary-card.warn strong{color:var(--warn);}
+  .toolbar{
+    display:flex;
+    justify-content:flex-end;
+    margin-bottom:14px;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .btn-secondary{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    color:var(--text);
+    padding:8px 14px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:13px;
+  }
+  .btn-secondary:hover{border-color:var(--accent);}
+  .box{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:var(--radius);
+    padding:18px;
+    margin-bottom:16px;
+  }
+  .box-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+  }
+  .box-header h2{
+    font-size:16px;
+    margin:0;
+  }
+  .box-total{font-weight:700; font-size:15px;}
+  .box-total.pos{color:var(--pos);}
+  .box-total.neg{color:var(--neg);}
+  .box-totals{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .pill-open{
+    font-size:11.5px;
+    font-weight:600;
+    color:var(--warn);
+    background:rgba(245,166,35,.12);
+    border:1px solid rgba(245,166,35,.35);
+    padding:3px 8px;
+    border-radius:999px;
+    white-space:nowrap;
+  }
+  .item-row.item-paid .item-desc{
+    text-decoration:line-through;
+    color:var(--text-dim);
+  }
+  .btn-paid{font-size:14px;}
+  .btn-paid.is-paid{color:var(--pos);}
+  .boxes-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+    gap:16px;
+  }
+  .item-list{
+    list-style:none;
+    margin:0 0 12px;
+    padding:0;
+    max-height:260px;
+    overflow-y:auto;
+  }
+  .item-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:8px 4px;
+    border-bottom:1px solid var(--card-border);
+    font-size:14px;
+  }
+  .item-row:last-child{border-bottom:none;}
+  .item-desc{flex:1; overflow-wrap:anywhere;}
+  .item-value{font-weight:600; white-space:nowrap;}
+  .item-value.pos{color:var(--pos);}
+  .item-value.neg{color:var(--neg);}
+  .tag{
+    display:inline-block;
+    background:var(--bg-alt);
+    border:1px solid var(--card-border);
+    color:var(--warn);
+    font-size:11px;
+    padding:1px 6px;
+    border-radius:6px;
+    margin-left:6px;
+  }
+  .tag.tag-salary{color:#f5c451; border-color:#5a4520;}
+  .tag.tag-carro{color:#5aa4e6; border-color:#1d3f57;}
+  .tag.tag-casa{color:#3fcba0; border-color:#123d34;}
+  .tag.tag-extras{color:#e6786a; border-color:#4a1410;}
+  .btn-icon{
+    background:none;
+    border:none;
+    color:var(--text-dim);
+    cursor:pointer;
+    font-size:13px;
+    padding:2px 4px;
+  }
+  .btn-icon:hover{color:var(--neg);}
+  .empty{
+    color:var(--text-dim);
+    font-size:13px;
+    padding:10px 4px;
+    text-align:center;
+    list-style:none;
+  }
+  .add-form{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+    padding-top:10px;
+    border-top:1px dashed var(--card-border);
+  }
+  .add-form input[type=text],
+  .add-form input[type=number],
+  .add-form input:not([type]){
+    background:var(--bg-alt);
+    border:1px solid var(--card-border);
+    color:var(--text);
+    padding:7px 10px;
+    border-radius:7px;
+    font-size:13px;
+    flex:1;
+    min-width:110px;
+  }
+  .add-form input.install-input{
+    max-width:110px;
+    min-width:90px;
+    flex:0 1 100px;
+  }
+  .add-form button{
+    background:var(--accent);
+    border:none;
+    color:#fff;
+    padding:8px 14px;
+    border-radius:7px;
+    cursor:pointer;
+    font-size:13px;
+    white-space:nowrap;
+  }
+  .add-form button:hover{opacity:.9;}
+  .checkbox-label{
+    font-size:12px;
+    color:var(--text-dim);
+    display:flex;
+    align-items:center;
+    gap:4px;
+    white-space:nowrap;
+  }
+  .card-groups-wrap{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+    gap:14px;
+    margin-bottom:14px;
+  }
+  .card-group{
+    background:var(--bg-alt);
+    border:1px solid var(--card-border);
+    border-radius:10px;
+    padding:12px;
+  }
+  .card-group-header{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:8px;
+  }
+  .card-group-header strong{flex:1; font-size:14px;}
+  table.invest-table{
+    width:100%;
+    border-collapse:collapse;
+    margin-bottom:14px;
+  }
+  table.invest-table th, table.invest-table td{
+    text-align:left;
+    padding:8px 6px;
+    border-bottom:1px solid var(--card-border);
+    font-size:14px;
+  }
+  table.invest-table th{color:var(--text-dim); font-weight:500; font-size:12px;}
+  table.invest-table input{
+    background:var(--bg-alt);
+    border:1px solid var(--card-border);
+    color:var(--text);
+    padding:6px 8px;
+    border-radius:6px;
+    width:130px;
+  }
+  select{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    color:var(--text);
+    padding:6px 10px;
+    border-radius:7px;
+  }
+  canvas{max-width:100%;}
+  .pizza-chart-wrap{
+    max-width:280px;
+    aspect-ratio:1/1;
+    margin:0 auto;
+  }
+  #import-file{display:none;}
+  .sync-panel{
+    background:var(--bg-alt);
+    border-bottom:1px solid var(--card-border);
+    padding:16px 20px;
+  }
+  .sync-panel.hidden{display:none;}
+  .sync-panel-inner{
+    max-width:1200px;
+    margin:0 auto;
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:var(--radius);
+    padding:16px 18px;
+  }
+  .sync-panel h3{margin:0 0 8px; font-size:15px;}
+  .sync-status{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    margin-bottom:10px;
+    flex-wrap:wrap;
+  }
+  .sync-dot{
+    width:9px; height:9px; border-radius:50%;
+    background:var(--text-dim); display:inline-block;
+  }
+  .sync-dot.on{background:var(--pos);}
+  .sync-dot.off{background:var(--neg);}
+  .sync-steps{
+    font-size:12.5px;
+    color:var(--text-dim);
+    line-height:1.6;
+    margin:0 0 12px;
+    padding-left:18px;
+  }
+  .sync-steps li{margin-bottom:2px;}
+  .sync-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+    margin-bottom:8px;
+  }
+  .sync-row input{
+    background:var(--bg-alt);
+    border:1px solid var(--card-border);
+    color:var(--text);
+    padding:7px 10px;
+    border-radius:7px;
+    font-size:13px;
+    flex:1;
+    min-width:160px;
+  }
+  .sync-row button{
+    background:var(--accent);
+    border:none;
+    color:#fff;
+    padding:8px 14px;
+    border-radius:7px;
+    cursor:pointer;
+    font-size:13px;
+    white-space:nowrap;
+  }
+  .sync-row button.btn-secondary{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    color:var(--text);
+  }
+  .sync-error{color:var(--neg); font-size:12.5px; margin-top:4px;}
+  .sync-provider-tabs{
+    display:flex;
+    gap:6px;
+    margin-bottom:12px;
+  }
+  .sync-provider-btn{
+    background:var(--bg-alt);
+    border:1px solid var(--card-border);
+    color:var(--text-dim);
+    padding:6px 12px;
+    border-radius:999px;
+    cursor:pointer;
+    font-size:12.5px;
+  }
+  .sync-provider-btn.active{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff;
+  }
+  .footer-note{
+    text-align:center;
+    color:var(--text-dim);
+    font-size:12px;
+    margin-top:24px;
+  }
+  .hint{
+    font-size:11px;
+    color:var(--text-dim);
+    margin:-6px 0 12px;
+  }
+  .invest-target-box{
+    border-color:var(--accent);
+    background:linear-gradient(135deg, rgba(79,140,255,.12), var(--card));
+  }
+  .invest-target-value{
+    font-size:32px;
+    font-weight:700;
+    color:var(--accent);
+    margin:4px 0 14px;
+  }
+  .item-row-editing{
+    display:block;
+    padding:8px 4px;
+  }
+  .edit-form{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    align-items:center;
+  }
+  .edit-form input, .edit-form select{
+    background:var(--bg-alt);
+    border:1px solid var(--accent);
+    color:var(--text);
+    padding:6px 8px;
+    border-radius:6px;
+    font-size:13px;
+    flex:1;
+    min-width:100px;
+  }
+  .edit-form input.install-input{
+    max-width:100px;
+    min-width:80px;
+    flex:0 1 90px;
+  }
+  .edit-form button[type=submit]{
+    background:var(--pos);
+    border:none;
+    color:#0f1419;
+    font-weight:600;
+    padding:7px 12px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:13px;
+    white-space:nowrap;
+  }
+  .edit-form button.btn-secondary{
+    padding:7px 12px;
+    font-size:13px;
+  }
+  .chart-error{
+    color:var(--warn);
+    font-size:13px;
+    padding:16px;
+    text-align:center;
+    border:1px dashed var(--card-border);
+    border-radius:8px;
+    background:var(--bg-alt);
+  }
+
+  /* ==================== MODO APP (CELULAR) ==================== */
+  html{-webkit-text-size-adjust:100%;}
+  body{-webkit-tap-highlight-color:transparent; overscroll-behavior-y:contain;}
+  .tab-ico{margin-right:4px;}
+  .box > h2{font-size:16px; margin:0 0 12px;}
+  @media (max-width:700px){
+    body{padding-bottom:calc(76px + env(safe-area-inset-bottom));}
+    header{
+      padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+    }
+    .header-top{gap:8px;}
+    .header-top h1{font-size:17px;}
+    .month-nav{order:3; width:100%; justify-content:space-between; padding:4px;}
+    .month-nav button{width:40px; height:40px; font-size:22px;}
+    #month-label{min-width:0; flex:1;}
+    .header-actions{gap:6px;}
+    .header-actions button{padding:8px 10px; font-size:12px;}
+
+    /* Abas viram barra de navegação fixa embaixo, estilo app */
+    .tabs{
+      position:fixed; left:0; right:0; bottom:0; z-index:20;
+      margin:0; gap:0; flex-wrap:nowrap;
+      background:var(--bg-alt);
+      border-top:1px solid var(--card-border);
+      padding:4px 4px calc(4px + env(safe-area-inset-bottom));
+    }
+    .tab-btn{
+      flex:1; min-width:0;
+      display:flex; flex-direction:column; align-items:center; gap:2px;
+      padding:6px 2px; border-radius:10px; border-bottom:none;
+      font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .tab-btn.active{border-bottom:none;}
+    .tab-ico{margin:0; font-size:20px; line-height:1;}
+
+    main{padding:12px;}
+    .summary-row{grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;}
+    .summary-card{padding:12px;}
+    .summary-card span{font-size:12px;}
+    .summary-card strong{font-size:17px;}
+    .box{padding:14px 12px; margin-bottom:12px;}
+    .box-header{flex-wrap:wrap; gap:6px;}
+    .boxes-grid, .card-groups-wrap{grid-template-columns:1fr; gap:12px;}
+    .item-list{max-height:none; overflow:visible;}
+    .item-row{padding:10px 2px; font-size:15px; gap:4px;}
+    .btn-icon{font-size:17px; padding:6px 7px; min-width:34px; min-height:34px;}
+    .card-group-header{flex-wrap:wrap;}
+    .toolbar .btn-secondary{width:100%; padding:11px;}
+
+    /* 16px evita o zoom automático do iPhone ao tocar num campo */
+    .add-form input[type=text], .add-form input[type=number], .add-form input:not([type]),
+    .edit-form input, .edit-form select, select, .sync-row input, table.invest-table input{
+      font-size:16px; padding:10px;
+    }
+    .add-form input:not([type=checkbox]){flex:1 1 100%;}
+    .add-form input.install-input, .edit-form input.install-input{flex:1 1 40%; max-width:none;}
+    .add-form select{flex:1 1 100%;}
+    .add-form button, .sync-row button, .edit-form button[type=submit], .edit-form button.btn-secondary{
+      padding:12px 16px; font-size:15px; flex:1 1 auto;
+    }
+    .checkbox-label{font-size:14px;}
+    .checkbox-label input[type=checkbox]{width:20px; height:20px;}
+    table.invest-table th, table.invest-table td{padding:8px 4px; font-size:14px;}
+    table.invest-table input{width:100%;}
+    .invest-target-value{font-size:28px;}
+    .sync-panel{padding:12px;}
+    .footer-note{padding:0 16px;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-top">
+    <h1>💸 Minhas Finanças</h1>
+    <div class="month-nav">
+      <button id="prev-month" title="Mês anterior">‹</button>
+      <span id="month-label"></span>
+      <button id="next-month" title="Próximo mês">›</button>
+    </div>
+    <div class="header-actions">
+      <button id="btn-sync">🔗 Sincronizar</button>
+      <button id="btn-export">⭳ Exportar</button>
+      <button id="btn-import">⭱ Importar</button>
+      <input type="file" id="import-file" accept="application/json">
+    </div>
+  </div>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="dashboard"><span class="tab-ico">📊</span><span>Mensal</span></button>
+    <button class="tab-btn" data-tab="salary"><span class="tab-ico">💵</span><span>Salário</span></button>
+    <button class="tab-btn" data-tab="market"><span class="tab-ico">🛒</span><span>Mercado</span></button>
+    <button class="tab-btn" data-tab="investments"><span class="tab-ico">📈</span><span>Investir</span></button>
+    <button class="tab-btn" data-tab="charts"><span class="tab-ico">📉</span><span>Gráficos</span></button>
+  </nav>
+</header>
+<div id="sync-panel" class="sync-panel hidden"></div>
+<main id="content"></main>
+<p class="footer-note">Os dados ficam salvos neste navegador (localStorage). Use "Exportar" de vez em quando para ter um backup do arquivo.</p>
+
+<script>
+/* ==================== CONSTANTES ==================== */
+const STORAGE_KEY = 'financeAppData_v1';
+const MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const REPEAT_MONTHS = 3; // quantos meses à frente uma conta recorrente é replicada
+const CHART_CDN_URLS = [
+  'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js',
+  'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js',
+  'https://unpkg.com/chart.js@4.4.4/dist/chart.umd.min.js'
+];
+
+/* ==================== ESTADO ==================== */
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(!parsed.settings) parsed.settings = { investPercent: 20 };
+      if(parsed.settings.investPercent === undefined) parsed.settings.investPercent = 20;
+      return parsed;
+    }
+  }catch(e){ console.error('Erro ao carregar dados', e); }
+  return { cards: [], investments: [], months: {}, settings: { investPercent: 20 } };
+}
+let state = loadState();
+
+function saveState(){
+  state.updatedAt = Date.now();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  scheduleCloudPush();
+}
+
+function emptyMonth(){
+  return { income:[], cardExpenses:[], houseBills:[], carExpenses:[], extraExpenses:[], investmentEntries:[], market:[] };
+}
+// Preenche com array vazio qualquer seção que ainda não existia nesse mês
+// (dados salvos antes de uma seção nova ser criada, ex: "market").
+function normalizeMonth(md){
+  const empty = emptyMonth();
+  Object.keys(empty).forEach(k => { if(!md[k]) md[k] = empty[k]; });
+  return md;
+}
+function ensureMonth(key){
+  if(!state.months[key]) state.months[key] = emptyMonth();
+  else normalizeMonth(state.months[key]);
+  return state.months[key];
+}
+function getMonth(key){
+  return state.months[key] ? normalizeMonth(state.months[key]) : emptyMonth();
+}
+
+function uid(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+}
+
+/* ==================== SINCRONIZAÇÃO COM DROPBOX ====================
+   Fluxo OAuth2 com PKCE, sem servidor: o app abre a página de autorização
+   do Dropbox, o usuário aprova e cola de volta o código gerado. Com esse
+   código trocamos por um refresh_token (guardado só neste navegador) que
+   o app usa pra buscar tokens de acesso novos sozinho, sem pedir login de
+   novo. Os dados financeiros são salvos como um arquivo JSON dentro da
+   pasta do app no Dropbox, e cada dispositivo puxa a versão mais recente
+   (comparando "updatedAt") sempre que abre e a cada alteração. */
+const DROPBOX_AUTH_KEY = 'financeAppDropboxAuth_v1';
+const DROPBOX_SYNC_PATH = '/minhas-financas-data.json';
+const DROPBOX_POLL_MS = 45000;
+
+function loadDropboxAuth(){
+  try{
+    const raw = localStorage.getItem(DROPBOX_AUTH_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){ /* ignora */ }
+  return { appKey:'', codeVerifier:'', refreshToken:'', accessToken:'', accessTokenExpiry:0, lastSyncedAt:0 };
+}
+let dropboxAuth = loadDropboxAuth();
+function saveDropboxAuth(){
+  localStorage.setItem(DROPBOX_AUTH_KEY, JSON.stringify(dropboxAuth));
+}
+function dropboxIsConnected(){
+  return !!dropboxAuth.refreshToken;
+}
+
+function base64UrlEncode(buffer){
+  let str = '';
+  const bytes = new Uint8Array(buffer);
+  for(let i = 0; i < bytes.byteLength; i++) str += String.fromCharCode(bytes[i]);
+  return btoa(str).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function randomCodeVerifier(){
+  const arr = new Uint8Array(64);
+  crypto.getRandomValues(arr);
+  return base64UrlEncode(arr.buffer);
+}
+async function codeChallengeFromVerifier(verifier){
+  const enc = new TextEncoder().encode(verifier);
+  const hash = await crypto.subtle.digest('SHA-256', enc);
+  return base64UrlEncode(hash);
+}
+
+async function dropboxStartAuth(appKey){
+  dropboxAuth.appKey = appKey;
+  dropboxAuth.codeVerifier = randomCodeVerifier();
+  saveDropboxAuth();
+  const challenge = await codeChallengeFromVerifier(dropboxAuth.codeVerifier);
+  const url = 'https://www.dropbox.com/oauth2/authorize'
+    + '?client_id=' + encodeURIComponent(appKey)
+    + '&response_type=code'
+    + '&token_access_type=offline'
+    + '&code_challenge=' + encodeURIComponent(challenge)
+    + '&code_challenge_method=S256';
+  window.open(url, '_blank', 'noopener');
+}
+
+async function dropboxCompleteAuth(code){
+  const body = new URLSearchParams({
+    code: code,
+    grant_type: 'authorization_code',
+    client_id: dropboxAuth.appKey,
+    code_verifier: dropboxAuth.codeVerifier
+  });
+  const res = await fetch('https://api.dropboxapi.com/oauth2/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString()
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.error_description || data.error || ('Erro HTTP ' + res.status));
+  dropboxAuth.refreshToken = data.refresh_token;
+  dropboxAuth.accessToken = data.access_token;
+  dropboxAuth.accessTokenExpiry = Date.now() + (data.expires_in * 1000) - 60000;
+  dropboxAuth.codeVerifier = '';
+  saveDropboxAuth();
+}
+
+function dropboxDisconnect(){
+  dropboxAuth = { appKey: dropboxAuth.appKey, codeVerifier:'', refreshToken:'', accessToken:'', accessTokenExpiry:0, lastSyncedAt:0 };
+  saveDropboxAuth();
+}
+
+async function dropboxEnsureAccessToken(){
+  if(!dropboxAuth.refreshToken) return null;
+  if(dropboxAuth.accessToken && Date.now() < dropboxAuth.accessTokenExpiry){
+    return dropboxAuth.accessToken;
+  }
+  const body = new URLSearchParams({
+    grant_type: 'refresh_token',
+    refresh_token: dropboxAuth.refreshToken,
+    client_id: dropboxAuth.appKey
+  });
+  const res = await fetch('https://api.dropboxapi.com/oauth2/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString()
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.error_description || data.error || ('Erro HTTP ' + res.status));
+  dropboxAuth.accessToken = data.access_token;
+  dropboxAuth.accessTokenExpiry = Date.now() + (data.expires_in * 1000) - 60000;
+  saveDropboxAuth();
+  return dropboxAuth.accessToken;
+}
+
+async function dropboxUpload(jsonString){
+  const token = await dropboxEnsureAccessToken();
+  if(!token) return false;
+  const res = await fetch('https://content.dropboxapi.com/2/files/upload', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + token,
+      'Dropbox-API-Arg': JSON.stringify({ path: DROPBOX_SYNC_PATH, mode: 'overwrite', mute: true }),
+      'Content-Type': 'application/octet-stream'
+    },
+    body: jsonString
+  });
+  if(!res.ok){ throw new Error('Falha ao enviar dados pro Dropbox (HTTP ' + res.status + ')'); }
+  return true;
+}
+
+async function dropboxDownload(){
+  const token = await dropboxEnsureAccessToken();
+  if(!token) return null;
+  const res = await fetch('https://content.dropboxapi.com/2/files/download', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + token,
+      'Dropbox-API-Arg': JSON.stringify({ path: DROPBOX_SYNC_PATH })
+    }
+  });
+  if(res.status === 409) return null; // arquivo ainda não existe (primeira sincronização)
+  if(!res.ok) throw new Error('Falha ao buscar dados do Dropbox (HTTP ' + res.status + ')');
+  return await res.text();
+}
+
+let dropboxSyncing = false;
+let dropboxPushTimer = null;
+let dropboxLastError = '';
+
+// Roda no carregamento do app e periodicamente: baixa o que tiver no Dropbox e
+// compara com o "updatedAt" local. Quem tiver a alteração mais recente vence
+// (o outro lado é sobrescrito) — não há mesclagem campo a campo.
+async function dropboxSync(){
+  if(!dropboxIsConnected() || dropboxSyncing) return;
+  dropboxSyncing = true;
+  dropboxLastError = '';
+  try{
+    const remoteJson = await dropboxDownload();
+    if(remoteJson){
+      const remote = JSON.parse(remoteJson);
+      const remoteUpdated = remote.updatedAt || 0;
+      const localUpdated = state.updatedAt || 0;
+      if(remoteUpdated > localUpdated){
+        state = remote;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        editingItem = null;
+        render();
+      } else if(localUpdated > remoteUpdated){
+        await dropboxUpload(JSON.stringify(state));
+      }
+    } else {
+      await dropboxUpload(JSON.stringify(state));
+    }
+    dropboxAuth.lastSyncedAt = Date.now();
+    saveDropboxAuth();
+  }catch(e){
+    dropboxLastError = e.message || String(e);
+    console.error('Erro na sincronização com Dropbox:', e);
+  }finally{
+    dropboxSyncing = false;
+    refreshSyncPanelIfOpen();
+  }
+}
+
+// Chamado a cada saveState(): espera um instante (caso venham várias
+// alterações seguidas) e então envia a versão local pro Dropbox.
+function scheduleDropboxPush(){
+  if(!dropboxIsConnected()) return;
+  clearTimeout(dropboxPushTimer);
+  dropboxPushTimer = setTimeout(async () => {
+    try{
+      await dropboxUpload(JSON.stringify(state));
+      dropboxAuth.lastSyncedAt = Date.now();
+      saveDropboxAuth();
+      dropboxLastError = '';
+    }catch(e){
+      dropboxLastError = e.message || String(e);
+      console.error('Erro ao enviar dados pro Dropbox:', e);
+    }
+    refreshSyncPanelIfOpen();
+  }, 2000);
+}
+
+/* ==================== SINCRONIZAÇÃO COM GOOGLE DRIVE ====================
+   Mesma ideia do Dropbox (OAuth2 + PKCE, sem servidor), mas o Google exige
+   um "redirect_uri" do tipo loopback (http://127.0.0.1) em vez de mostrar
+   o código direto na tela. Como o app não tem um servidor local rodando
+   pra "pegar" esse redirecionamento, a página de retorno vai dar erro de
+   conexão — mas o código continua visível ali no endereço do navegador.
+   O usuário copia essa URL (ou só o código) e cola de volta no app. */
+const GOOGLE_AUTH_KEY = 'financeAppGoogleAuth_v1';
+const GOOGLE_REDIRECT_URI = 'http://127.0.0.1/';
+const GOOGLE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const GOOGLE_FILE_NAME = 'minhas-financas-data.json';
+
+function loadGoogleAuth(){
+  try{
+    const raw = localStorage.getItem(GOOGLE_AUTH_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){ /* ignora */ }
+  return { clientId:'', clientSecret:'', codeVerifier:'', refreshToken:'', accessToken:'', accessTokenExpiry:0, fileId:'', lastSyncedAt:0 };
+}
+let googleAuth = loadGoogleAuth();
+function saveGoogleAuth(){
+  localStorage.setItem(GOOGLE_AUTH_KEY, JSON.stringify(googleAuth));
+}
+function googleIsConnected(){
+  return !!googleAuth.refreshToken;
+}
+
+async function googleStartAuth(clientId, clientSecret){
+  googleAuth.clientId = clientId;
+  googleAuth.clientSecret = clientSecret;
+  googleAuth.codeVerifier = randomCodeVerifier();
+  saveGoogleAuth();
+  const challenge = await codeChallengeFromVerifier(googleAuth.codeVerifier);
+  const url = 'https://accounts.google.com/o/oauth2/v2/auth'
+    + '?client_id=' + encodeURIComponent(clientId)
+    + '&redirect_uri=' + encodeURIComponent(GOOGLE_REDIRECT_URI)
+    + '&response_type=code'
+    + '&access_type=offline'
+    + '&prompt=consent'
+    + '&scope=' + encodeURIComponent(GOOGLE_SCOPE)
+    + '&code_challenge=' + encodeURIComponent(challenge)
+    + '&code_challenge_method=S256';
+  window.open(url, '_blank', 'noopener');
+}
+
+// Aceita tanto a URL inteira que sobrou na barra de endereço (http://127.0.0.1/?code=...)
+// quanto só o trecho do código colado manualmente.
+function extractGoogleCode(pasted){
+  const trimmed = (pasted || '').trim();
+  if(!trimmed) return '';
+  try{
+    if(trimmed.includes('://')){
+      const url = new URL(trimmed);
+      const code = url.searchParams.get('code');
+      if(code) return code;
+    } else if(trimmed.includes('code=')){
+      const params = new URLSearchParams(trimmed.split('?').pop());
+      const code = params.get('code');
+      if(code) return code;
+    }
+  }catch(e){ /* não era uma URL válida, trata como código puro */ }
+  return trimmed;
+}
+
+async function googleCompleteAuth(pasted){
+  const code = extractGoogleCode(pasted);
+  if(!code) throw new Error('Não encontrei um código válido no que foi colado.');
+  const body = new URLSearchParams({
+    code: code,
+    client_id: googleAuth.clientId,
+    client_secret: googleAuth.clientSecret,
+    redirect_uri: GOOGLE_REDIRECT_URI,
+    grant_type: 'authorization_code',
+    code_verifier: googleAuth.codeVerifier
+  });
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString()
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.error_description || data.error || ('Erro HTTP ' + res.status));
+  if(!data.refresh_token) throw new Error('O Google não enviou um refresh_token. Desconecte o acesso do app em myaccount.google.com/permissions e tente conectar de novo.');
+  googleAuth.refreshToken = data.refresh_token;
+  googleAuth.accessToken = data.access_token;
+  googleAuth.accessTokenExpiry = Date.now() + (data.expires_in * 1000) - 60000;
+  googleAuth.codeVerifier = '';
+  saveGoogleAuth();
+}
+
+function googleDisconnect(){
+  googleAuth = { clientId: googleAuth.clientId, clientSecret: googleAuth.clientSecret, codeVerifier:'', refreshToken:'', accessToken:'', accessTokenExpiry:0, fileId:'', lastSyncedAt:0 };
+  saveGoogleAuth();
+}
+
+async function googleEnsureAccessToken(){
+  if(!googleAuth.refreshToken) return null;
+  if(googleAuth.accessToken && Date.now() < googleAuth.accessTokenExpiry){
+    return googleAuth.accessToken;
+  }
+  const body = new URLSearchParams({
+    grant_type: 'refresh_token',
+    refresh_token: googleAuth.refreshToken,
+    client_id: googleAuth.clientId,
+    client_secret: googleAuth.clientSecret
+  });
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString()
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.error_description || data.error || ('Erro HTTP ' + res.status));
+  googleAuth.accessToken = data.access_token;
+  googleAuth.accessTokenExpiry = Date.now() + (data.expires_in * 1000) - 60000;
+  saveGoogleAuth();
+  return googleAuth.accessToken;
+}
+
+// Como o app só tem permissão sobre arquivos que ele mesmo criou (escopo drive.file),
+// primeiro procura o arquivo de dados; se não existir ainda, cria um novo.
+async function googleFindOrCreateFileId(token){
+  if(googleAuth.fileId) return googleAuth.fileId;
+  const q = encodeURIComponent(`name='${GOOGLE_FILE_NAME}' and trashed=false`);
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name)`, {
+    headers: { 'Authorization': 'Bearer ' + token }
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.error?.message || ('Erro HTTP ' + res.status));
+  if(data.files && data.files.length > 0){
+    googleAuth.fileId = data.files[0].id;
+    saveGoogleAuth();
+    return googleAuth.fileId;
+  }
+  const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: GOOGLE_FILE_NAME })
+  });
+  const created = await createRes.json().catch(() => ({}));
+  if(!createRes.ok) throw new Error(created.error?.message || ('Erro HTTP ' + createRes.status));
+  googleAuth.fileId = created.id;
+  saveGoogleAuth();
+  return googleAuth.fileId;
+}
+
+async function googleUpload(jsonString){
+  const token = await googleEnsureAccessToken();
+  if(!token) return false;
+  const fileId = await googleFindOrCreateFileId(token);
+  const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, {
+    method: 'PATCH',
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: jsonString
+  });
+  if(!res.ok) throw new Error('Falha ao enviar dados pro Google Drive (HTTP ' + res.status + ')');
+  return true;
+}
+
+async function googleDownload(){
+  const token = await googleEnsureAccessToken();
+  if(!token) return null;
+  const fileId = await googleFindOrCreateFileId(token);
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+    headers: { 'Authorization': 'Bearer ' + token }
+  });
+  if(res.status === 404) return null;
+  if(!res.ok) throw new Error('Falha ao buscar dados do Google Drive (HTTP ' + res.status + ')');
+  const text = await res.text();
+  return text && text.trim() ? text : null;
+}
+
+let googleSyncing = false;
+let googlePushTimer = null;
+let googleLastError = '';
+
+async function googleSync(){
+  if(!googleIsConnected() || googleSyncing) return;
+  googleSyncing = true;
+  googleLastError = '';
+  try{
+    const remoteJson = await googleDownload();
+    if(remoteJson){
+      const remote = JSON.parse(remoteJson);
+      const remoteUpdated = remote.updatedAt || 0;
+      const localUpdated = state.updatedAt || 0;
+      if(remoteUpdated > localUpdated){
+        state = remote;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        editingItem = null;
+        render();
+      } else if(localUpdated > remoteUpdated){
+        await googleUpload(JSON.stringify(state));
+      }
+    } else {
+      await googleUpload(JSON.stringify(state));
+    }
+    googleAuth.lastSyncedAt = Date.now();
+    saveGoogleAuth();
+  }catch(e){
+    googleLastError = e.message || String(e);
+    console.error('Erro na sincronização com Google Drive:', e);
+  }finally{
+    googleSyncing = false;
+    refreshSyncPanelIfOpen();
+  }
+}
+
+function scheduleGooglePush(){
+  if(!googleIsConnected()) return;
+  clearTimeout(googlePushTimer);
+  googlePushTimer = setTimeout(async () => {
+    try{
+      await googleUpload(JSON.stringify(state));
+      googleAuth.lastSyncedAt = Date.now();
+      saveGoogleAuth();
+      googleLastError = '';
+    }catch(e){
+      googleLastError = e.message || String(e);
+      console.error('Erro ao enviar dados pro Google Drive:', e);
+    }
+    refreshSyncPanelIfOpen();
+  }, 2000);
+}
+
+/* ==================== PROVEDOR DE SINCRONIZAÇÃO ATIVO ====================
+   O usuário escolhe, por dispositivo, se sincroniza via Dropbox ou Google
+   Drive (dá pra deixar configurado nos dois, mas só um fica "ativo" de
+   cada vez neste aparelho, pra não ficar puxando/empurrando pros dois ao
+   mesmo tempo). */
+const SYNC_PROVIDER_KEY = 'financeAppSyncProvider_v1';
+let activeSyncProvider = localStorage.getItem(SYNC_PROVIDER_KEY) || 'dropbox';
+function setActiveSyncProvider(p){
+  activeSyncProvider = p;
+  localStorage.setItem(SYNC_PROVIDER_KEY, p);
+}
+function cloudIsConnected(){
+  return activeSyncProvider === 'google' ? googleIsConnected() : dropboxIsConnected();
+}
+function cloudSyncNow(){
+  return activeSyncProvider === 'google' ? googleSync() : dropboxSync();
+}
+function scheduleCloudPush(){
+  if(activeSyncProvider === 'google') scheduleGooglePush();
+  else scheduleDropboxPush();
+}
+
+/* ==================== NAVEGAÇÃO DE MÊS / ANO ==================== */
+function todayKey(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+let currentMonth = todayKey();
+let currentTab = 'dashboard';
+let currentChartYear = new Date().getFullYear();
+let currentSalaryYear = new Date().getFullYear();
+
+function shiftMonthKey(key, delta){
+  const [y,m] = key.split('-').map(Number);
+  const d = new Date(y, (m-1)+delta, 1);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+function monthLabel(key){
+  const [y,m] = key.split('-').map(Number);
+  return MONTH_NAMES[m-1] + ' de ' + y;
+}
+
+/* ==================== HELPERS ==================== */
+function formatCurrency(v){
+  return (Number(v)||0).toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+}
+function escapeHtml(str){
+  return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function sumField(arr, field){
+  return arr.reduce((s,i) => s + (Number(i[field]) || 0), 0);
+}
+// Aceita "1500", "1500.50", "1500,50" e "1.500,50" (formato BR) e devolve um número.
+function parseMoney(input){
+  if(input === null || input === undefined) return 0;
+  let s = String(input).trim();
+  if(s === '') return 0;
+  s = s.replace(/[^\d,.\-]/g, '');
+  const hasComma = s.includes(',');
+  const hasDot = s.includes('.');
+  if(hasComma && hasDot){
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else if(hasComma){
+    s = s.replace(',', '.');
+  }
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+function monthTotals(key){
+  const md = getMonth(key);
+  const income = sumField(md.income,'value');
+  const cards = sumField(md.cardExpenses,'value');
+  const house = sumField(md.houseBills,'value');
+  const car = sumField(md.carExpenses,'value');
+  const extra = sumField(md.extraExpenses,'value');
+  const expenses = cards + house + car + extra;
+  return { income, cards, house, car, extra, expenses, balance: income - expenses };
+}
+// Soma o que ainda não foi marcado como pago em Cartões, Contas da Casa, Carro e Extras.
+function totalOpenAmount(key){
+  const md = getMonth(key);
+  const unpaid = arr => sumField(arr.filter(i => !i.paid), 'value');
+  return unpaid(md.cardExpenses) + unpaid(md.houseBills) + unpaid(md.carExpenses) + unpaid(md.extraExpenses);
+}
+function salaryTotalForMonth(key){
+  return sumField(getMonth(key).income.filter(it => it.source === 'salario'), 'value');
+}
+const CARD_CATEGORY_LABELS = { carro: '🚗 Carro', casa: '🏠 Casa', extras: '🧾 Extras' };
+function categoryTag(cat){
+  if(!cat || !CARD_CATEGORY_LABELS[cat]) return '';
+  return `<span class="tag tag-${cat}">${CARD_CATEGORY_LABELS[cat]}</span>`;
+}
+// Separa os gastos de cartão pelas categorias reais (carro/casa/extras) pra não
+// inflar a fatia "Cartões" no gráfico de distribuição — o valor continua saindo
+// do cartão, só é contado na categoria certa na hora de visualizar.
+function cardCategoryTotals(monthKey){
+  const items = getMonth(monthKey).cardExpenses;
+  const totals = { none: 0, carro: 0, casa: 0, extras: 0 };
+  items.forEach(it => {
+    const cat = (it.category && totals.hasOwnProperty(it.category)) ? it.category : 'none';
+    totals[cat] += Number(it.value) || 0;
+  });
+  return totals;
+}
+function pizzaBreakdown(monthKey){
+  const t = monthTotals(monthKey);
+  const cardCats = cardCategoryTotals(monthKey);
+  return {
+    cartao: cardCats.none,
+    casa: t.house + cardCats.casa,
+    carro: t.car + cardCats.carro,
+    extras: t.extra + cardCats.extras
+  };
+}
+function getAvailableYears(){
+  const years = new Set([new Date().getFullYear()]);
+  Object.keys(state.months).forEach(k => years.add(Number(k.split('-')[0])));
+  return Array.from(years).sort((a,b) => a-b);
+}
+
+// Regra central de lançamentos: parcelamento (continua sozinho até a última parcela)
+// ou recorrência simples (repete o mesmo valor pelos próximos REPEAT_MONTHS meses).
+function addExpenseWithRules(sectionKey, desc, value, installCurrent, installTotal, repeat, extra){
+  extra = extra || {};
+  const md = ensureMonth(currentMonth);
+  const hasInstallments = !!(installCurrent && installTotal && installTotal >= installCurrent);
+  // groupId liga todas as parcelas (ou repetições) do mesmo lançamento entre os
+  // meses, pra dar pra editar uma vez e propagar pras seguintes.
+  const groupId = uid();
+  const base = { id: uid(), groupId, desc, value, ...extra };
+  if(hasInstallments){
+    base.installCurrent = installCurrent;
+    base.installTotal = installTotal;
+  }
+  md[sectionKey].push(base);
+
+  if(hasInstallments && installTotal > installCurrent){
+    let cur = installCurrent;
+    let mKey = currentMonth;
+    while(cur < installTotal){
+      cur++;
+      mKey = shiftMonthKey(mKey, 1);
+      const mmd = ensureMonth(mKey);
+      mmd[sectionKey].push({ id: uid(), groupId, desc, value, installCurrent: cur, installTotal, ...extra });
+    }
+  } else if(repeat){
+    let mKey = currentMonth;
+    for(let i = 0; i < REPEAT_MONTHS; i++){
+      mKey = shiftMonthKey(mKey, 1);
+      const mmd = ensureMonth(mKey);
+      mmd[sectionKey].push({ id: uid(), groupId, desc, value, ...extra });
+    }
+  }
+}
+
+// Existem lançamentos da mesma série (mesmo groupId) em meses depois do atual?
+function hasFutureGroupEntries(section, groupId, fromMonth){
+  if(!groupId) return false;
+  return Object.keys(state.months).some(k => {
+    if(k <= fromMonth) return false;
+    const md = state.months[k];
+    return md && md[section] && md[section].some(i => i.groupId === groupId);
+  });
+}
+
+// Aplica desc/valor/categoria/total de parcelas aos lançamentos futuros da mesma série.
+// Não mexe em installCurrent de cada um (cada mês mantém seu próprio número de parcela).
+function propagateEditToFuture(section, groupId, fromMonth, fields){
+  Object.keys(state.months).forEach(k => {
+    if(k <= fromMonth) return;
+    const md = state.months[k];
+    if(!md || !md[section]) return;
+    md[section].forEach(item => {
+      if(item.groupId !== groupId) return;
+      item.desc = fields.desc;
+      item.value = fields.value;
+      if(fields.installTotal) item.installTotal = fields.installTotal;
+      if(fields.hasCategoryField){
+        if(fields.category) item.category = fields.category; else delete item.category;
+      }
+    });
+  });
+}
+
+/* ==================== EDIÇÃO INLINE DE LANÇAMENTOS ==================== */
+let editingItem = null; // { section, id }
+
+function isEditing(section, id){
+  return !!editingItem && editingItem.section === section && editingItem.id === id;
+}
+
+// Monta um <li> de item da lista: mostra normalmente, ou vira um formulário de edição
+// quando esse item específico está sendo editado (editingItem).
+function renderItemRow(item, section, valueClass, opts){
+  opts = opts || {};
+  if(isEditing(section, item.id)){
+    return renderEditRow(item, section, opts);
+  }
+  const tagInstall = item.installTotal ? `<span class="tag">${item.installCurrent}/${item.installTotal}</span>` : '';
+  const tagCat = opts.showCategory ? categoryTag(item.category) : '';
+  const tagSalary = item.source === 'salario' ? '<span class="tag tag-salary">salário</span>' : '';
+  const paidBtn = opts.showPaid
+    ? `<button class="btn-icon btn-paid ${item.paid ? 'is-paid' : ''}" data-action="toggle-paid" data-section="${section}" data-id="${item.id}" title="${item.paid ? 'Marcar como não pago' : 'Marcar como pago'}">${item.paid ? '✅' : '⭕'}</button>`
+    : '';
+  return `
+    <li class="item-row ${opts.showPaid && item.paid ? 'item-paid' : ''}">
+      <span class="item-desc">${escapeHtml(item.desc)}${tagInstall}${tagCat}${tagSalary}</span>
+      <span class="item-value ${valueClass}">${formatCurrency(item.value)}</span>
+      ${paidBtn}
+      <button class="btn-icon" data-action="edit" data-section="${section}" data-id="${item.id}" title="Editar">✎</button>
+      <button class="btn-icon" data-action="delete" data-section="${section}" data-id="${item.id}" title="Excluir">✕</button>
+    </li>`;
+}
+
+function renderEditRow(item, section, opts){
+  const valueStr = String(item.value ?? 0).replace('.', ',');
+  const hasFuture = hasFutureGroupEntries(section, item.groupId, currentMonth);
+  return `
+    <li class="item-row item-row-editing">
+      <form class="edit-form" data-edit-section="${section}" data-edit-id="${item.id}" data-edit-group="${item.groupId || ''}">
+        <input name="desc" value="${escapeHtml(item.desc)}" required>
+        <input name="value" type="text" inputmode="decimal" value="${valueStr}" required>
+        ${opts.showInstall ? `
+        <input name="installCurrent" type="number" min="1" class="install-input" placeholder="Parcela atual" value="${item.installCurrent || ''}">
+        <input name="installTotal" type="number" min="1" class="install-input" placeholder="Total parcelas" value="${item.installTotal || ''}">` : ''}
+        ${opts.showCategory ? `
+        <select name="category">
+          <option value="" ${!item.category ? 'selected' : ''}>💳 Cartão (outros)</option>
+          <option value="carro" ${item.category === 'carro' ? 'selected' : ''}>🚗 Carro</option>
+          <option value="casa" ${item.category === 'casa' ? 'selected' : ''}>🏠 Contas da Casa</option>
+          <option value="extras" ${item.category === 'extras' ? 'selected' : ''}>🧾 Extras</option>
+        </select>` : ''}
+        <button type="submit">✓ Salvar</button>
+        <button type="button" class="btn-secondary" data-action="cancel-edit">Cancelar</button>
+        ${hasFuture ? `
+        <label class="checkbox-label" style="width:100%; margin-top:4px;">
+          <input type="checkbox" name="applyFuture" checked> aplicar essa alteração às parcelas/repetições seguintes também
+        </label>` : ''}
+      </form>
+    </li>`;
+}
+
+/* ==================== RENDER: DASHBOARD ==================== */
+function renderSimpleBox(sectionKey, title, icon, valueClass, showPaid){
+  const md = getMonth(currentMonth);
+  const items = md[sectionKey];
+  const rows = items.map(it => renderItemRow(it, sectionKey, valueClass, { showPaid })).join('');
+  const openHtml = showPaid ? renderOpenAmountPill(items) : '';
+  return `
+  <section class="box">
+    <div class="box-header">
+      <h2>${icon} ${title}</h2>
+      <div class="box-totals">
+        <span class="box-total ${valueClass}">${formatCurrency(sumField(items,'value'))}</span>
+        ${openHtml}
+      </div>
+    </div>
+    <ul class="item-list">${rows || '<li class="empty">Nenhum lançamento</li>'}</ul>
+    <form class="add-form" data-form="${sectionKey}">
+      <input name="desc" placeholder="Descrição" required>
+      <input name="value" type="text" inputmode="decimal" placeholder="Valor (ex: 150,00)" required>
+      <label class="checkbox-label"><input type="checkbox" name="repeat"> repetir por ${REPEAT_MONTHS} meses</label>
+      <button type="submit">+ Adicionar</button>
+    </form>
+  </section>`;
+}
+
+// Mostra quanto ainda falta pagar (itens não marcados como pagos) ao lado do total.
+function renderOpenAmountPill(items){
+  const open = sumField(items.filter(i => !i.paid), 'value');
+  return `<span class="pill-open" title="Soma dos lançamentos ainda não marcados como pagos">Em aberto: ${formatCurrency(open)}</span>`;
+}
+
+function renderCarBox(){
+  const md = getMonth(currentMonth);
+  const items = md.carExpenses;
+  const rows = items.map(it => renderItemRow(it, 'carExpenses', 'neg', { showInstall: true, showPaid: true })).join('');
+  return `
+  <section class="box">
+    <div class="box-header">
+      <h2>🚗 Carro</h2>
+      <div class="box-totals">
+        <span class="box-total neg">${formatCurrency(sumField(items,'value'))}</span>
+        ${renderOpenAmountPill(items)}
+      </div>
+    </div>
+    <ul class="item-list">${rows || '<li class="empty">Nenhum lançamento</li>'}</ul>
+    <form class="add-form" data-form="carExpenses">
+      <input name="desc" placeholder="Descrição (ex: Financiamento, Seguro)" required>
+      <input name="value" type="text" inputmode="decimal" placeholder="Valor (ex: 850,00)" required>
+      <input name="installCurrent" type="number" min="1" class="install-input" placeholder="Parcela atual">
+      <input name="installTotal" type="number" min="1" class="install-input" placeholder="Total parcelas">
+      <label class="checkbox-label"><input type="checkbox" name="repeat"> repetir por ${REPEAT_MONTHS} meses</label>
+      <button type="submit">+ Adicionar</button>
+    </form>
+    <p class="hint">Preencha "Parcela atual/Total" pro financiamento — as parcelas seguintes são lançadas sozinhas nos próximos meses.</p>
+  </section>`;
+}
+
+function renderCardsBox(){
+  const md = getMonth(currentMonth);
+  let cardsHtml = '';
+  if(state.cards.length === 0){
+    cardsHtml = '<p class="empty">Nenhum cartão cadastrado ainda. Adicione um abaixo.</p>';
+  } else {
+    const groups = state.cards.map(card => {
+      const expenses = md.cardExpenses.filter(e => e.cardId === card.id);
+      const total = sumField(expenses,'value');
+      const rows = expenses.map(e => renderItemRow(e, 'cardExpenses', 'neg', { showInstall: true, showCategory: true, showPaid: true })).join('');
+      return `
+      <div class="card-group">
+        <div class="card-group-header">
+          <strong>💳 ${escapeHtml(card.name)}</strong>
+          <span class="box-total neg">${formatCurrency(total)}</span>
+          ${renderOpenAmountPill(expenses)}
+          <button class="btn-icon" data-action="delete-card" data-id="${card.id}" title="Remover cartão">🗑</button>
+        </div>
+        <ul class="item-list">${rows || '<li class="empty">Nenhum gasto neste cartão</li>'}</ul>
+        <form class="add-form" data-form="cardExpense" data-card-id="${card.id}">
+          <input name="desc" placeholder="Descrição" required>
+          <input name="value" type="text" inputmode="decimal" placeholder="Valor (ex: 120,00)" required>
+          <input name="installCurrent" type="number" min="1" class="install-input" placeholder="Parcela atual">
+          <input name="installTotal" type="number" min="1" class="install-input" placeholder="Total parcelas">
+          <select name="category" title="Categoria da despesa">
+            <option value="">💳 Cartão (outros)</option>
+            <option value="carro">🚗 Carro</option>
+            <option value="casa">🏠 Contas da Casa</option>
+            <option value="extras">🧾 Extras</option>
+          </select>
+          <label class="checkbox-label"><input type="checkbox" name="repeat"> repetir por ${REPEAT_MONTHS} meses</label>
+          <button type="submit">+ Adicionar</button>
+        </form>
+      </div>`;
+    }).join('');
+    cardsHtml = `<div class="card-groups-wrap">${groups}</div>`;
+  }
+  return `
+  <section class="box cards-box">
+    <div class="box-header">
+      <h2>💳 Cartões de Crédito</h2>
+      <span class="box-total neg">${formatCurrency(sumField(md.cardExpenses,'value'))}</span>
+    </div>
+    ${cardsHtml}
+    <form class="add-form" data-form="newCard">
+      <input name="name" placeholder="Nome do novo cartão (ex: Nubank)" required>
+      <button type="submit">+ Novo cartão</button>
+    </form>
+    <p class="hint">Compra parcelada: preencha "Parcela atual/Total" (ex: 2 e 4) e as próximas parcelas entram sozinhas nos meses seguintes. Conta recorrente (assinatura etc.): marque "repetir". Marque a categoria (Carro/Casa/Extras) quando o gasto do cartão for na verdade dessa área — o gráfico de distribuição de despesas soma certinho, sem inflar a fatia do cartão.</p>
+  </section>`;
+}
+
+function renderDashboard(){
+  const t = monthTotals(currentMonth);
+  return `
+  <div class="summary-row">
+    <div class="summary-card pos"><span>Entradas</span><strong>${formatCurrency(t.income)}</strong></div>
+    <div class="summary-card neg"><span>Saídas</span><strong>${formatCurrency(t.expenses)}</strong></div>
+    <div class="summary-card ${t.balance >= 0 ? 'pos' : 'neg'}"><span>Saldo</span><strong>${formatCurrency(t.balance)}</strong></div>
+    <div class="summary-card warn"><span>Em aberto</span><strong>${formatCurrency(totalOpenAmount(currentMonth))}</strong></div>
+  </div>
+  <div class="toolbar">
+    <button class="btn-secondary" data-action="copy-prev-month">⧉ Copiar lançamentos do mês anterior</button>
+  </div>
+  ${renderSimpleBox('income', 'Entradas', '💰', 'pos', false)}
+  ${renderCardsBox()}
+  <div class="boxes-grid">
+    ${renderSimpleBox('houseBills', 'Contas da Casa', '🏠', 'neg', true)}
+    ${renderCarBox()}
+    ${renderSimpleBox('extraExpenses', 'Despesas Extras', '🧾', 'neg', true)}
+  </div>`;
+}
+
+/* ==================== RENDER: SALÁRIO BRUTO ==================== */
+function renderSalaryTab(){
+  const md = getMonth(currentMonth);
+  const items = md.income.filter(it => it.source === 'salario');
+  const total = sumField(items, 'value');
+  const prevKey = shiftMonthKey(currentMonth, -1);
+  const prevTotal = salaryTotalForMonth(prevKey);
+  const diff = total - prevTotal;
+  const diffClass = diff >= 0 ? 'pos' : 'neg';
+  const diffSign = diff > 0 ? '+ ' : (diff < 0 ? '- ' : '');
+
+  const rows = items.map(it => renderItemRow(it, 'income', 'pos', {})).join('');
+
+  const years = getAvailableYears();
+  const yearOptions = years.map(y => `<option value="${y}" ${y === currentSalaryYear ? 'selected' : ''}>${y}</option>`).join('');
+  const investPercent = Number(state.settings?.investPercent ?? 20);
+  const investAmount = total * (investPercent / 100);
+
+  return `
+  <div class="summary-row">
+    <div class="summary-card pos"><span>Salário — ${monthLabel(currentMonth)}</span><strong>${formatCurrency(total)}</strong></div>
+    <div class="summary-card ${diffClass}"><span>Diferença vs. mês anterior</span><strong>${diffSign}${formatCurrency(Math.abs(diff))}</strong></div>
+  </div>
+  <section class="box">
+    <div class="box-header">
+      <h2>💵 Salário — ${monthLabel(currentMonth)}</h2>
+      <span class="box-total pos">${formatCurrency(total)}</span>
+    </div>
+    <ul class="item-list">${rows || '<li class="empty">Nenhum lançamento neste mês</li>'}</ul>
+    <form class="add-form" data-form="salary">
+      <input name="desc" placeholder="Ex: Início do mês, Dia 15" required>
+      <input name="value" type="text" inputmode="decimal" placeholder="Valor (ex: 2500,00)" required>
+      <label class="checkbox-label"><input type="checkbox" name="repeat"> repetir por ${REPEAT_MONTHS} meses</label>
+      <button type="submit">+ Adicionar</button>
+    </form>
+    <p class="hint">Os valores lançados aqui entram automaticamente em "Entradas" na aba Mensal (marcados com a etiqueta "salário").</p>
+  </section>
+  <section class="box invest-target-box">
+    <div class="box-header">
+      <h2>🎯 Valor a Investir — ${monthLabel(currentMonth)}</h2>
+    </div>
+    <div class="invest-target-value">${formatCurrency(investAmount)}</div>
+    <form class="add-form" data-form="investPercent" style="border-top:none; padding-top:0;">
+      <label class="checkbox-label" style="font-size:13px;">
+        Percentual do salário:
+        <input name="percent" type="number" min="0" max="100" step="1" value="${investPercent}" style="width:70px; flex:0;">%
+      </label>
+      <button type="submit">Salvar %</button>
+    </form>
+    <p class="hint">${formatCurrency(total)} × ${investPercent}% = ${formatCurrency(investAmount)}. Depois de aplicar, é só lançar esse valor no saldo do investimento correspondente na aba Investimentos.</p>
+  </section>
+  <div class="toolbar" style="justify-content:flex-start;">
+    <label>Ano: <select id="salary-year-select">${yearOptions}</select></label>
+  </div>
+  <section class="box">
+    <h2>Recebido por mês — ${currentSalaryYear}</h2>
+    <canvas id="chartSalary" height="110"></canvas>
+  </section>`;
+}
+
+/* ==================== RENDER: MERCADO ====================
+   Aba independente: não entra na soma de Saídas nem nos gráficos das
+   outras abas, é só um controle à parte pra dividir a conta do mercado. */
+function renderMarketTab(){
+  const md = getMonth(currentMonth);
+  const items = md.market;
+  const total = sumField(items, 'value');
+  const half = total / 2;
+  const rows = items.map(it => renderItemRow(it, 'market', 'neg', {})).join('');
+
+  return `
+  <div class="summary-row">
+    <div class="summary-card neg"><span>Total do mercado — ${monthLabel(currentMonth)}</span><strong>${formatCurrency(total)}</strong></div>
+    <div class="summary-card"><span>Dividido por 2</span><strong>${formatCurrency(half)}</strong></div>
+  </div>
+  <section class="box">
+    <div class="box-header">
+      <h2>🛒 Mercado — ${monthLabel(currentMonth)}</h2>
+      <span class="box-total neg">${formatCurrency(total)}</span>
+    </div>
+    <ul class="item-list">${rows || '<li class="empty">Nenhum lançamento neste mês</li>'}</ul>
+    <form class="add-form" data-form="market">
+      <input name="desc" placeholder="Descrição (ex: Compra da semana)" required>
+      <input name="value" type="text" inputmode="decimal" placeholder="Valor (ex: 350,00)" required>
+      <label class="checkbox-label"><input type="checkbox" name="repeat"> repetir por ${REPEAT_MONTHS} meses</label>
+      <button type="submit">+ Adicionar</button>
+    </form>
+    <p class="hint">Essa aba é independente — não entra na soma de Saídas nem nos gráficos, é só pra somar o mercado e já mostrar a metade de cada um.</p>
+  </section>`;
+}
+
+/* ==================== RENDER: INVESTIMENTOS ==================== */
+function renderInvestments(){
+  const md = getMonth(currentMonth);
+  let rows = '';
+  let totalBalance = 0, totalYield = 0;
+  state.investments.forEach(inv => {
+    const entry = md.investmentEntries.find(e => e.investmentId === inv.id);
+    const balance = entry ? Number(entry.balance) || 0 : 0;
+    const yieldVal = entry ? Number(entry.yield) || 0 : 0;
+    totalBalance += balance;
+    totalYield += yieldVal;
+    rows += `
+    <tr>
+      <td>${escapeHtml(inv.name)} <button class="btn-icon" data-action="delete-investment" data-id="${inv.id}" title="Remover">🗑</button></td>
+      <td><input type="text" inputmode="decimal" data-action="update-invest" data-field="balance" data-invest-id="${inv.id}" value="${balance}"></td>
+      <td><input type="text" inputmode="decimal" data-action="update-invest" data-field="yield" data-invest-id="${inv.id}" value="${yieldVal}"></td>
+    </tr>`;
+  });
+  return `
+  <div class="summary-row">
+    <div class="summary-card"><span>Saldo total investido</span><strong>${formatCurrency(totalBalance)}</strong></div>
+    <div class="summary-card pos"><span>Rendimento do mês</span><strong>${formatCurrency(totalYield)}</strong></div>
+  </div>
+  <section class="box">
+    <div class="box-header"><h2>📈 Investimentos — ${monthLabel(currentMonth)}</h2></div>
+    <table class="invest-table">
+      <thead><tr><th>Investimento</th><th>Saldo no mês</th><th>Rendimento no mês</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="3" class="empty">Nenhum investimento cadastrado</td></tr>'}</tbody>
+    </table>
+    <form class="add-form" data-form="newInvestment">
+      <input name="name" placeholder="Nome do investimento (ex: Tesouro Selic)" required>
+      <button type="submit">+ Novo investimento</button>
+    </form>
+    <p class="hint">Ao preencher o rendimento do mês, o saldo do mês seguinte já entra pronto com saldo + rendimento (só quando esse próximo mês ainda estiver zerado — se você já tiver lançado algo lá, ele não é sobrescrito).</p>
+  </section>`;
+}
+
+/* ==================== GRÁFICOS (Chart.js carregado sob demanda) ==================== */
+let fluxoChart, investChart, pizzaChart, salaryChart;
+let chartJsLoadPromise = null;
+
+// Plugin próprio (sem dependência externa) que escreve a % de cada fatia
+// do doughnut de despesas, centralizada dentro da própria fatia.
+const percentSlicePlugin = {
+  id: 'percentSlice',
+  afterDraw(chart){
+    if(chart.config.type !== 'doughnut' && chart.config.type !== 'pie') return;
+    const meta = chart.getDatasetMeta(0);
+    const dataArr = chart.data.datasets[0].data;
+    const total = dataArr.reduce((s,v) => s + (Number(v) || 0), 0);
+    if(total <= 0) return;
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,.6)';
+    ctx.shadowBlur = 3;
+    meta.data.forEach((arc, i) => {
+      const value = Number(dataArr[i]) || 0;
+      if(value <= 0) return;
+      const pct = (value / total) * 100;
+      if(pct < 4) return; // fatia pequena demais pra caber o texto direito
+      const angle = (arc.startAngle + arc.endAngle) / 2;
+      const radius = (arc.innerRadius + arc.outerRadius) / 2;
+      const x = arc.x + Math.cos(angle) * radius;
+      const y = arc.y + Math.sin(angle) * radius;
+      ctx.fillText(pct.toFixed(0) + '%', x, y);
+    });
+    ctx.restore();
+  }
+};
+
+function loadChartJs(){
+  if(chartJsLoadPromise) return chartJsLoadPromise;
+  chartJsLoadPromise = (async () => {
+    if(typeof Chart !== 'undefined') return true;
+    for(const url of CHART_CDN_URLS){
+      try{
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = url;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+        if(typeof Chart !== 'undefined') return true;
+      }catch(e){ /* tenta a próxima fonte */ }
+    }
+    return false;
+  })();
+  return chartJsLoadPromise;
+}
+
+function showChartsError(){
+  const content = document.getElementById('content');
+  content.querySelectorAll('canvas').forEach(c => {
+    const msg = document.createElement('p');
+    msg.className = 'chart-error';
+    msg.textContent = '⚠ Não foi possível carregar a biblioteca de gráficos (Chart.js). Verifique sua conexão com a internet — o navegador ou a rede pode estar bloqueando cdnjs.cloudflare.com, cdn.jsdelivr.net e unpkg.com.';
+    c.replaceWith(msg);
+  });
+}
+
+function renderCharts(){
+  const years = getAvailableYears();
+  const yearOptions = years.map(y => `<option value="${y}" ${y === currentChartYear ? 'selected' : ''}>${y}</option>`).join('');
+  return `
+  <div class="toolbar" style="justify-content:flex-start;">
+    <label>Ano: <select id="chart-year-select">${yearOptions}</select></label>
+  </div>
+  <section class="box">
+    <h2>Entradas x Saídas x Saldo — ${currentChartYear}</h2>
+    <canvas id="chartFluxo" height="110"></canvas>
+  </section>
+  <section class="box">
+    <h2>Evolução dos Investimentos — ${currentChartYear}</h2>
+    <canvas id="chartInvest" height="110"></canvas>
+  </section>
+  <section class="box">
+    <h2>Distribuição de despesas — ${monthLabel(currentMonth)}</h2>
+    <div class="pizza-chart-wrap">
+      <canvas id="chartPizza"></canvas>
+    </div>
+  </section>`;
+}
+
+function destroyChartOnCanvas(el){
+  if(!el) return;
+  const existing = (typeof Chart !== 'undefined' && Chart.getChart) ? Chart.getChart(el) : null;
+  if(existing) existing.destroy();
+}
+
+function initCharts(){
+  if(typeof Chart === 'undefined') return;
+  const y = currentChartYear;
+  const months = Array.from({length:12}, (_,i) => String(y) + '-' + String(i+1).padStart(2,'0'));
+  const labels = MONTH_NAMES.map(m => m.slice(0,3));
+  const incomeData = months.map(k => monthTotals(k).income);
+  const expenseData = months.map(k => monthTotals(k).expenses);
+  const balanceData = months.map(k => monthTotals(k).balance);
+  const investData = months.map(k => sumField(getMonth(k).investmentEntries, 'balance'));
+
+  const fluxoEl = document.getElementById('chartFluxo');
+  if(fluxoEl){
+    destroyChartOnCanvas(fluxoEl);
+    fluxoChart = new Chart(fluxoEl, {
+      type: 'line',
+      data: { labels, datasets: [
+        { label:'Entradas', data:incomeData, borderColor:'#2ecc71', backgroundColor:'#2ecc7133', tension:.3 },
+        { label:'Saídas', data:expenseData, borderColor:'#ff5c5c', backgroundColor:'#ff5c5c33', tension:.3 },
+        { label:'Saldo', data:balanceData, borderColor:'#4f8cff', backgroundColor:'#4f8cff33', tension:.3 },
+      ]},
+      options: { responsive:true, plugins:{ legend:{ position:'bottom', labels:{color:'#e8edf3'} } },
+        scales:{ x:{ticks:{color:'#8a97a8'}, grid:{color:'#2a3542'}}, y:{ticks:{color:'#8a97a8'}, grid:{color:'#2a3542'}} } }
+    });
+  }
+
+  const investEl = document.getElementById('chartInvest');
+  if(investEl){
+    destroyChartOnCanvas(investEl);
+    investChart = new Chart(investEl, {
+      type: 'bar',
+      data: { labels, datasets: [{ label:'Saldo investido', data:investData, backgroundColor:'#9b59b6' }] },
+      options: { responsive:true, plugins:{ legend:{ position:'bottom', labels:{color:'#e8edf3'} } },
+        scales:{ x:{ticks:{color:'#8a97a8'}, grid:{color:'#2a3542'}}, y:{ticks:{color:'#8a97a8'}, grid:{color:'#2a3542'}} } }
+    });
+  }
+
+  const pizzaEl = document.getElementById('chartPizza');
+  if(pizzaEl){
+    const b = pizzaBreakdown(currentMonth);
+    destroyChartOnCanvas(pizzaEl);
+    pizzaChart = new Chart(pizzaEl, {
+      type: 'doughnut',
+      data: { labels:['Cartão (outros)','Contas da Casa','Carro','Extras'], datasets:[{ data:[b.cartao,b.casa,b.carro,b.extras], backgroundColor:['#e67e22','#16a085','#2980b9','#c0392b'] }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{color:'#e8edf3'} } } },
+      plugins: [percentSlicePlugin]
+    });
+  }
+}
+
+function initSalaryChart(){
+  if(typeof Chart === 'undefined') return;
+  const y = currentSalaryYear;
+  const months = Array.from({length:12}, (_,i) => String(y) + '-' + String(i+1).padStart(2,'0'));
+  const labels = MONTH_NAMES.map(m => m.slice(0,3));
+  const data = months.map(k => salaryTotalForMonth(k));
+  const el = document.getElementById('chartSalary');
+  if(!el) return;
+  destroyChartOnCanvas(el);
+  salaryChart = new Chart(el, {
+    type: 'bar',
+    data: { labels, datasets: [{ label:'Salário recebido', data, backgroundColor:'#f5a623' }] },
+    options: { responsive:true, plugins:{ legend:{ position:'bottom', labels:{color:'#e8edf3'} } },
+      scales:{ x:{ticks:{color:'#8a97a8'}, grid:{color:'#2a3542'}}, y:{ticks:{color:'#8a97a8'}, grid:{color:'#2a3542'}} } }
+  });
+}
+
+function bindChartYearSelect(){
+  const sel = document.getElementById('chart-year-select');
+  if(sel){
+    sel.addEventListener('change', e => {
+      currentChartYear = Number(e.target.value);
+      render();
+    });
+  }
+}
+function bindSalaryYearSelect(){
+  const sel = document.getElementById('salary-year-select');
+  if(sel){
+    sel.addEventListener('change', e => {
+      currentSalaryYear = Number(e.target.value);
+      render();
+    });
+  }
+}
+
+/* ==================== AÇÕES ==================== */
+function copyFromPreviousMonth(){
+  const prevKey = shiftMonthKey(currentMonth, -1);
+  const prev = getMonth(prevKey);
+  const cur = state.months[currentMonth];
+  const hasData = cur && (cur.income.length || cur.houseBills.length || cur.carExpenses.length || cur.extraExpenses.length);
+  if(hasData && !confirm('O mês atual já possui lançamentos. Deseja copiar mesmo assim (os itens serão adicionados)?')) return;
+  if(!prev.income.length && !prev.houseBills.length && !prev.carExpenses.length && !prev.extraExpenses.length){
+    alert('O mês anterior não tem lançamentos para copiar.');
+    return;
+  }
+  const md = ensureMonth(currentMonth);
+  ['income','houseBills','carExpenses','extraExpenses'].forEach(sec => {
+    prev[sec].forEach(it => {
+      const copy = { ...it, id: uid() };
+      delete copy.groupId; // cópia manual não fica presa à série original
+      md[sec].push(copy);
+    });
+  });
+  render();
+}
+
+async function exportData(){
+  const json = JSON.stringify(state, null, 2);
+  // No celular, abre o menu "Compartilhar" (salvar no Drive, WhatsApp, Arquivos...).
+  try{
+    const file = new File([json], 'minhas-financas-backup.json', { type:'application/json' });
+    if(navigator.canShare && navigator.canShare({ files:[file] })){
+      await navigator.share({ files:[file], title:'Backup Minhas Finanças' });
+      return;
+    }
+  }catch(e){
+    if(e && e.name === 'AbortError') return; // usuário cancelou
+  }
+  const blob = new Blob([json], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'minhas-financas-backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const parsed = JSON.parse(reader.result);
+      if(!parsed || typeof parsed !== 'object') throw new Error('formato inválido');
+      if(!confirm('Isso vai substituir todos os dados atuais pelo conteúdo do arquivo importado. Continuar?')) return;
+      state = {
+        cards: parsed.cards || [],
+        investments: parsed.investments || [],
+        months: parsed.months || {},
+        settings: parsed.settings || { investPercent: 20 }
+      };
+      saveState();
+      render();
+    }catch(e){
+      alert('Não foi possível importar o arquivo. Verifique se é um backup válido.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ==================== PAINEL DE SINCRONIZAÇÃO (DROPBOX) ==================== */
+function fmtRelativeTime(ts){
+  if(!ts) return 'nunca';
+  const diffSec = Math.round((Date.now() - ts) / 1000);
+  if(diffSec < 10) return 'agora mesmo';
+  if(diffSec < 60) return 'há ' + diffSec + 's';
+  const diffMin = Math.round(diffSec / 60);
+  if(diffMin < 60) return 'há ' + diffMin + ' min';
+  const diffH = Math.round(diffMin / 60);
+  if(diffH < 24) return 'há ' + diffH + 'h';
+  return 'há ' + Math.round(diffH / 24) + ' dia(s)';
+}
+
+function renderProviderTabs(){
+  return `
+  <div class="sync-provider-tabs">
+    <button type="button" class="sync-provider-btn ${activeSyncProvider === 'dropbox' ? 'active' : ''}" data-provider="dropbox">Dropbox</button>
+    <button type="button" class="sync-provider-btn ${activeSyncProvider === 'google' ? 'active' : ''}" data-provider="google">Google Drive</button>
+  </div>`;
+}
+
+function renderDropboxPanelBody(){
+  const connected = dropboxIsConnected();
+  const errorHtml = dropboxLastError ? `<p class="sync-error">⚠ ${escapeHtml(dropboxLastError)}</p>` : '';
+  if(connected){
+    return `
+      <div class="sync-status"><span class="sync-dot on"></span> Conectado — última sincronização: ${fmtRelativeTime(dropboxAuth.lastSyncedAt)}</div>
+      <div class="sync-row">
+        <button id="sync-now-btn">🔄 Sincronizar agora</button>
+        <button id="sync-disconnect-btn" class="btn-secondary">Desconectar este dispositivo</button>
+      </div>
+      ${errorHtml}
+      <p class="hint">Configure com a mesma App key nos outros dispositivos e clique em "Conectar" em cada um — os dados sincronizam automaticamente sempre que houver internet.</p>`;
+  }
+  return `
+      <div class="sync-status"><span class="sync-dot off"></span> Não conectado neste dispositivo</div>
+      <ol class="sync-steps">
+        <li>Acesse <strong>dropbox.com/developers/apps</strong> e clique em "Create app".</li>
+        <li>Escolha "Scoped access" → "App folder" → dê um nome único ao app.</li>
+        <li>Na aba "Permissions" do app, marque <strong>files.content.write</strong> e <strong>files.content.read</strong>, depois clique em "Submit".</li>
+        <li>Na aba "Settings", copie a <strong>App key</strong> e cole abaixo.</li>
+      </ol>
+      <div class="sync-row">
+        <input id="sync-app-key" type="text" placeholder="Cole aqui a App key do Dropbox" value="${escapeHtml(dropboxAuth.appKey || '')}">
+        <button id="sync-connect-btn">Conectar</button>
+      </div>
+      <div class="sync-row">
+        <input id="sync-auth-code" type="text" placeholder="Cole aqui o código que o Dropbox mostrou">
+        <button id="sync-confirm-btn">Confirmar código</button>
+      </div>
+      ${errorHtml}
+      <p class="hint">Repita esse processo (com a mesma App key) em cada dispositivo que você quiser sincronizar.</p>`;
+}
+
+function renderGooglePanelBody(){
+  const connected = googleIsConnected();
+  const errorHtml = googleLastError ? `<p class="sync-error">⚠ ${escapeHtml(googleLastError)}</p>` : '';
+  if(connected){
+    return `
+      <div class="sync-status"><span class="sync-dot on"></span> Conectado — última sincronização: ${fmtRelativeTime(googleAuth.lastSyncedAt)}</div>
+      <div class="sync-row">
+        <button id="sync-now-btn">🔄 Sincronizar agora</button>
+        <button id="sync-disconnect-btn" class="btn-secondary">Desconectar este dispositivo</button>
+      </div>
+      ${errorHtml}
+      <p class="hint">Configure com o mesmo Client ID/Secret nos outros dispositivos e clique em "Conectar" em cada um — os dados sincronizam automaticamente sempre que houver internet.</p>`;
+  }
+  return `
+      <div class="sync-status"><span class="sync-dot off"></span> Não conectado neste dispositivo</div>
+      <ol class="sync-steps">
+        <li>Acesse <strong>console.cloud.google.com</strong>, crie um projeto e ative a <strong>Google Drive API</strong> (menu "APIs e serviços" → "Biblioteca").</li>
+        <li>Em "Tela de consentimento OAuth": tipo Externo, preencha nome/e-mail, adicione o escopo <strong>drive.file</strong>, e em "Status de publicação" clique em "Publicar app" (esse escopo não exige verificação do Google).</li>
+        <li>Em "Credenciais" → "Criar credenciais" → "ID do cliente OAuth" → tipo <strong>"App para computador"</strong>.</li>
+        <li>Copie o <strong>Client ID</strong> e o <strong>Client Secret</strong> gerados e cole abaixo.</li>
+      </ol>
+      <div class="sync-row">
+        <input id="google-client-id" type="text" placeholder="Client ID" value="${escapeHtml(googleAuth.clientId || '')}">
+      </div>
+      <div class="sync-row">
+        <input id="google-client-secret" type="text" placeholder="Client Secret" value="${escapeHtml(googleAuth.clientSecret || '')}">
+        <button id="google-connect-btn">Conectar</button>
+      </div>
+      <p class="hint">Ao clicar em "Conectar", o Google abre numa aba nova. Depois de autorizar, a página final vai dar erro de conexão (é esperado — é o endereço "127.0.0.1"). Copie a URL inteira da barra de endereço e cole abaixo.</p>
+      <div class="sync-row">
+        <input id="google-auth-code" type="text" placeholder="Cole aqui a URL (ou o código) que sobrou">
+        <button id="google-confirm-btn">Confirmar código</button>
+      </div>
+      ${errorHtml}
+      <p class="hint">Pode aparecer um aviso "O Google não verificou este app" — é normal para um app pessoal, clique em "Avançado" → "Acessar [nome do app] (não seguro)" pra continuar.</p>`;
+}
+
+function renderSyncPanel(){
+  const panel = document.getElementById('sync-panel');
+  const title = activeSyncProvider === 'google' ? '🔗 Sincronização com Google Drive' : '🔗 Sincronização com Dropbox';
+  const body = activeSyncProvider === 'google' ? renderGooglePanelBody() : renderDropboxPanelBody();
+  panel.innerHTML = `
+    <div class="sync-panel-inner">
+      ${renderProviderTabs()}
+      <h3>${title}</h3>
+      ${body}
+    </div>`;
+
+  panel.querySelectorAll('.sync-provider-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setActiveSyncProvider(btn.dataset.provider);
+      renderSyncPanel();
+    });
+  });
+
+  document.getElementById('sync-now-btn')?.addEventListener('click', async () => {
+    await cloudSyncNow();
+    renderSyncPanel();
+  });
+  document.getElementById('sync-disconnect-btn')?.addEventListener('click', () => {
+    if(activeSyncProvider === 'google') googleDisconnect(); else dropboxDisconnect();
+    renderSyncPanel();
+  });
+  document.getElementById('sync-connect-btn')?.addEventListener('click', async () => {
+    const appKey = document.getElementById('sync-app-key').value.trim();
+    if(!appKey){ alert('Cole a App key do Dropbox primeiro.'); return; }
+    await dropboxStartAuth(appKey);
+    renderSyncPanel();
+  });
+  document.getElementById('sync-confirm-btn')?.addEventListener('click', async () => {
+    const code = document.getElementById('sync-auth-code').value.trim();
+    if(!code){ alert('Cole o código que o Dropbox mostrou depois de autorizar o app.'); return; }
+    try{
+      await dropboxCompleteAuth(code);
+      await dropboxSync();
+      renderSyncPanel();
+    }catch(e){
+      dropboxLastError = e.message || String(e);
+      renderSyncPanel();
+    }
+  });
+  document.getElementById('google-connect-btn')?.addEventListener('click', async () => {
+    const clientId = document.getElementById('google-client-id').value.trim();
+    const clientSecret = document.getElementById('google-client-secret').value.trim();
+    if(!clientId || !clientSecret){ alert('Cole o Client ID e o Client Secret primeiro.'); return; }
+    await googleStartAuth(clientId, clientSecret);
+    renderSyncPanel();
+  });
+  document.getElementById('google-confirm-btn')?.addEventListener('click', async () => {
+    const pasted = document.getElementById('google-auth-code').value.trim();
+    if(!pasted){ alert('Cole a URL ou o código que sobrou depois de autorizar o app.'); return; }
+    try{
+      await googleCompleteAuth(pasted);
+      await googleSync();
+      renderSyncPanel();
+    }catch(e){
+      googleLastError = e.message || String(e);
+      renderSyncPanel();
+    }
+  });
+}
+
+function refreshSyncPanelIfOpen(){
+  const panel = document.getElementById('sync-panel');
+  if(panel && !panel.classList.contains('hidden')) renderSyncPanel();
+}
+
+/* ==================== EVENTOS (DELEGAÇÃO) ==================== */
+function onContentClick(e){
+  const editBtn = e.target.closest('[data-action="edit"]');
+  if(editBtn){
+    editingItem = { section: editBtn.dataset.section, id: editBtn.dataset.id };
+    render();
+    return;
+  }
+  const paidBtn = e.target.closest('[data-action="toggle-paid"]');
+  if(paidBtn){
+    const section = paidBtn.dataset.section;
+    const id = paidBtn.dataset.id;
+    const md = ensureMonth(currentMonth);
+    const item = md[section].find(i => i.id === id);
+    if(item) item.paid = !item.paid;
+    render();
+    return;
+  }
+  const cancelBtn = e.target.closest('[data-action="cancel-edit"]');
+  if(cancelBtn){
+    editingItem = null;
+    render();
+    return;
+  }
+  const delBtn = e.target.closest('[data-action="delete"]');
+  if(delBtn){
+    const section = delBtn.dataset.section;
+    const id = delBtn.dataset.id;
+    const md = ensureMonth(currentMonth);
+    md[section] = md[section].filter(i => i.id !== id);
+    if(isEditing(section, id)) editingItem = null;
+    render();
+    return;
+  }
+  const delCard = e.target.closest('[data-action="delete-card"]');
+  if(delCard){
+    if(confirm('Remover este cartão e todos os seus gastos em todos os meses?')){
+      const id = delCard.dataset.id;
+      state.cards = state.cards.filter(c => c.id !== id);
+      Object.values(state.months).forEach(m => { m.cardExpenses = m.cardExpenses.filter(e => e.cardId !== id); });
+      render();
+    }
+    return;
+  }
+  const delInv = e.target.closest('[data-action="delete-investment"]');
+  if(delInv){
+    if(confirm('Remover este investimento e todo o seu histórico?')){
+      const id = delInv.dataset.id;
+      state.investments = state.investments.filter(i => i.id !== id);
+      Object.values(state.months).forEach(m => { m.investmentEntries = m.investmentEntries.filter(e => e.investmentId !== id); });
+      render();
+    }
+    return;
+  }
+  const copyBtn = e.target.closest('[data-action="copy-prev-month"]');
+  if(copyBtn){ copyFromPreviousMonth(); return; }
+}
+
+function onContentSubmit(e){
+  const editForm = e.target.closest('form[data-edit-section]');
+  if(editForm){
+    e.preventDefault();
+    const section = editForm.dataset.editSection;
+    const id = editForm.dataset.editId;
+    const groupId = editForm.dataset.editGroup;
+    const fd = new FormData(editForm);
+    const md = ensureMonth(currentMonth);
+    const item = md[section].find(i => i.id === id);
+    const hasCategoryField = fd.has('category');
+    const category = fd.get('category');
+    const installTotal = fd.get('installTotal') ? parseInt(fd.get('installTotal'), 10) : null;
+    const applyFuture = fd.get('applyFuture') === 'on';
+    if(item){
+      item.desc = fd.get('desc');
+      item.value = parseMoney(fd.get('value'));
+      if(fd.has('installCurrent')){
+        const ic = fd.get('installCurrent') ? parseInt(fd.get('installCurrent'), 10) : null;
+        if(ic && installTotal){ item.installCurrent = ic; item.installTotal = installTotal; }
+        else { delete item.installCurrent; delete item.installTotal; }
+      }
+      if(hasCategoryField){
+        if(category) item.category = category; else delete item.category;
+      }
+      if(applyFuture && groupId){
+        propagateEditToFuture(section, groupId, currentMonth, {
+          desc: item.desc,
+          value: item.value,
+          installTotal,
+          hasCategoryField,
+          category
+        });
+      }
+    }
+    editingItem = null;
+    render();
+    return;
+  }
+
+  const form = e.target.closest('form[data-form]');
+  if(!form) return;
+  e.preventDefault();
+  const type = form.dataset.form;
+  const fd = new FormData(form);
+  const desc = fd.get('desc');
+  const value = parseMoney(fd.get('value'));
+  const installCurrent = fd.get('installCurrent') ? parseInt(fd.get('installCurrent'), 10) : null;
+  const installTotal = fd.get('installTotal') ? parseInt(fd.get('installTotal'), 10) : null;
+  const repeat = fd.get('repeat') === 'on';
+
+  if(type === 'income' || type === 'houseBills' || type === 'extraExpenses' || type === 'market'){
+    addExpenseWithRules(type, desc, value, null, null, repeat);
+  } else if(type === 'salary'){
+    addExpenseWithRules('income', desc, value, null, null, repeat, { source: 'salario' });
+  } else if(type === 'carExpenses'){
+    addExpenseWithRules('carExpenses', desc, value, installCurrent, installTotal, repeat);
+  } else if(type === 'newCard'){
+    state.cards.push({ id: uid(), name: fd.get('name') });
+  } else if(type === 'cardExpense'){
+    const cardId = form.dataset.cardId;
+    const category = fd.get('category');
+    const extra = { cardId };
+    if(category) extra.category = category;
+    addExpenseWithRules('cardExpenses', desc, value, installCurrent, installTotal, repeat, extra);
+  } else if(type === 'newInvestment'){
+    state.investments.push({ id: uid(), name: fd.get('name') });
+  } else if(type === 'investPercent'){
+    let pct = parseMoney(fd.get('percent'));
+    if(pct < 0) pct = 0;
+    if(pct > 100) pct = 100;
+    if(!state.settings) state.settings = {};
+    state.settings.investPercent = pct;
+  }
+  render();
+}
+
+// Quando o rendimento do mês é preenchido, o saldo do mês seguinte já entra
+// pronto com saldo + rendimento — só quando esse próximo mês ainda estiver
+// zerado, pra não sobrescrever algo que o usuário já lançou manualmente lá.
+function propagateInvestmentTotalToNextMonth(investId, balance, yieldVal){
+  const total = (Number(balance) || 0) + (Number(yieldVal) || 0);
+  const nextKey = shiftMonthKey(currentMonth, 1);
+  const nmd = ensureMonth(nextKey);
+  let nextEntry = nmd.investmentEntries.find(x => x.investmentId === investId);
+  if(!nextEntry){
+    nextEntry = { id: uid(), investmentId: investId, balance: 0, yield: 0 };
+    nmd.investmentEntries.push(nextEntry);
+  }
+  if(!nextEntry.balance){
+    nextEntry.balance = total;
+  }
+}
+
+function onContentChange(e){
+  const el = e.target.closest('[data-action="update-invest"]');
+  if(el){
+    const investId = el.dataset.investId;
+    const field = el.dataset.field;
+    const value = parseMoney(el.value);
+    const md = ensureMonth(currentMonth);
+    let entry = md.investmentEntries.find(x => x.investmentId === investId);
+    if(!entry){
+      entry = { id: uid(), investmentId: investId, balance: 0, yield: 0 };
+      md.investmentEntries.push(entry);
+    }
+    entry[field] = value;
+    if(field === 'yield'){
+      propagateInvestmentTotalToNextMonth(investId, entry.balance, entry.yield);
+    }
+    render();
+  }
+}
+
+/* ==================== RENDER PRINCIPAL ==================== */
+function render(){
+  document.getElementById('month-label').textContent = monthLabel(currentMonth);
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === currentTab));
+  const content = document.getElementById('content');
+  const tabAtRenderTime = currentTab;
+
+  if(currentTab === 'dashboard'){
+    content.innerHTML = renderDashboard();
+  } else if(currentTab === 'salary'){
+    content.innerHTML = renderSalaryTab();
+    bindSalaryYearSelect();
+    loadChartJs().then(ok => {
+      if(currentTab !== tabAtRenderTime) return;
+      if(ok) initSalaryChart(); else showChartsError();
+    });
+  } else if(currentTab === 'market'){
+    content.innerHTML = renderMarketTab();
+  } else if(currentTab === 'investments'){
+    content.innerHTML = renderInvestments();
+  } else if(currentTab === 'charts'){
+    content.innerHTML = renderCharts();
+    bindChartYearSelect();
+    loadChartJs().then(ok => {
+      if(currentTab !== tabAtRenderTime) return;
+      if(ok) initCharts(); else showChartsError();
+    });
+  }
+  saveState();
+}
+
+/* ==================== INICIALIZAÇÃO ==================== */
+document.getElementById('prev-month').addEventListener('click', () => { currentMonth = shiftMonthKey(currentMonth, -1); editingItem = null; render(); });
+document.getElementById('next-month').addEventListener('click', () => { currentMonth = shiftMonthKey(currentMonth, 1); editingItem = null; render(); });
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => { currentTab = btn.dataset.tab; editingItem = null; render(); });
+});
+
+document.getElementById('btn-export').addEventListener('click', exportData);
+document.getElementById('btn-import').addEventListener('click', () => document.getElementById('import-file').click());
+document.getElementById('import-file').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if(file) importData(file);
+  e.target.value = '';
+});
+
+document.getElementById('btn-sync').addEventListener('click', () => {
+  const panel = document.getElementById('sync-panel');
+  panel.classList.toggle('hidden');
+  if(!panel.classList.contains('hidden')) renderSyncPanel();
+});
+
+const content = document.getElementById('content');
+content.addEventListener('click', onContentClick);
+content.addEventListener('submit', onContentSubmit);
+content.addEventListener('change', onContentChange);
+
+render();
+
+// Se este dispositivo já estiver conectado (Dropbox ou Google Drive, o que
+// estiver ativo), sincroniza ao abrir o app e depois periodicamente.
+if(cloudIsConnected()){
+  cloudSyncNow();
+}
+setInterval(() => { if(cloudIsConnected()) cloudSyncNow(); }, DROPBOX_POLL_MS);
+
+// Ao voltar pro app (celular tira o app do segundo plano), sincroniza na hora.
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && cloudIsConnected()) cloudSyncNow();
+});
+
+// Troca de aba no celular: volta pro topo da tela.
+document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => window.scrollTo(0, 0)));
+
+// Service worker: permite instalar na tela inicial e abrir sem internet.
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW não registrado', e)));
+}
+</script>
+</body>
+</html>
